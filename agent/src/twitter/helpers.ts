@@ -35,8 +35,6 @@ const GetTweetResponse = z.object({
   tweets: z.array(TweetResponse),
 });
 
-const API = new URL(TWITTER_API_BASE_URL);
-
 export async function getTweet({
   id,
   logger,
@@ -51,7 +49,7 @@ export async function getTweet({
     tweetId: id,
   });
 
-  API.pathname = '/twitter/tweets';
+  const API = new URL('/twitter/tweets', TWITTER_API_BASE_URL);
   return bento.getOrSet(`/tweet/${id}`, async () => {
     API.searchParams.set('tweet_ids', id);
 
@@ -59,6 +57,7 @@ export async function getTweet({
     const timeoutId = setTimeout(() => controller.abort(), timeout);
 
     const data = await fetch(`${API.toString()}`, {
+      redirect: 'error',
       headers: {
         'X-API-Key': TWITTER_API_KEY,
       },

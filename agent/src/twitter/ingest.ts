@@ -12,22 +12,22 @@ import { logger } from '../logger';
 import { tweetsIngested } from '../prom';
 import { NonRetriableError } from 'inngest';
 
-const API = new URL(TWITTER_API_BASE_URL);
-API.pathname = '/twitter/tweet/advanced_search';
-
 const log = logger.child({ module: 'ingest-tweets' });
 
 export async function searchTweets({ query }: { query: string }) {
+  const API = new URL('/twitter/tweet/advanced_search', TWITTER_API_BASE_URL);
   API.searchParams.set('query', query);
   API.searchParams.set('queryType', 'Latest');
 
   let tweets: z.infer<typeof SearchResultResponseSchema>['tweets'] = [];
+  const seen = new Set<string>();
   let cursor = '';
   API.searchParams.set('cursor', cursor);
 
   do {
     const response = await fetch(API.toString(), {
       method: 'GET',
+      redirect: 'error',
       headers: {
         'X-API-Key': TWITTER_API_KEY,
       },
@@ -54,6 +54,8 @@ export async function searchTweets({ query }: { query: string }) {
 
     tweets = tweets.concat(result.data.tweets);
     cursor = result.data.next_cursor || '';
+    if (seen.has(cursor)) break;
+    seen.add(cursor);
     API.searchParams.set('cursor', cursor);
 
     // If there are no more tweets to fetch, break out of the loop

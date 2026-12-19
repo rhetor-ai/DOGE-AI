@@ -1,3 +1,5 @@
+import { twitterReadConfig } from './twitter/read-config';
+
 function getEnvKey(key: string): string {
   const value = process.env?.[key];
   if (!value) {
@@ -17,14 +19,14 @@ if (!process.env.GOOGLE_GENERATIVE_AI_API_KEY) {
 export const OPENAI_API_KEY = (() => {
   return getEnvKey('OPENAI_API_KEY');
 })();
-export const TWITTER_API_KEY = (() => {
-  return getEnvKey('TWITTER_IO_API_KEY');
-})();
+export const {
+  apiKey: TWITTER_API_KEY,
+  baseUrl: TWITTER_API_BASE_URL,
+} = twitterReadConfig(process.env);
 export const TWITTER_USERNAME = (() => {
   return getEnvKey('TWITTER_USERNAME');
 })();
 export const MAX_TWEET_LENGTH = 280;
-export const TWITTER_API_BASE_URL = 'https://api.twitterapi.io';
 /**
  * Various error messages we use in the agent.
  */

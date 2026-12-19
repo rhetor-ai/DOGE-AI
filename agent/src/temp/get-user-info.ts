@@ -25,6 +25,7 @@ async function fetchUserInfo(userIds: string[]) {
   log.info({}, 'Fetching user info');
   const data = await fetch(API_URL, {
     method: 'GET',
+    redirect: 'error',
     headers: {
       'X-API-Key': TWITTER_API_KEY,
     },

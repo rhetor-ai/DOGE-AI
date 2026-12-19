@@ -9,9 +9,6 @@ import { logger } from '../logger';
 import { tweetsIngested } from '../prom';
 import { NonRetriableError } from 'inngest';
 
-const API = new URL(TWITTER_API_BASE_URL);
-API.pathname = '/twitter/list/tweets';
-
 const log = logger.child({ module: 'ingest-interaction-tweets' });
 
 export async function fetchTweetsFromList({
@@ -21,6 +18,7 @@ export async function fetchTweetsFromList({
   id: string;
   window: number;
 }) {
+  const API = new URL('/twitter/list/tweets', TWITTER_API_BASE_URL);
   const current = new Date();
   API.searchParams.set('listId', id);
   API.searchParams.set('includeReplies', 'false');
@@ -30,12 +28,14 @@ export async function fetchTweetsFromList({
   API.searchParams.set('untilTime', untilTime);
 
   let tweets: z.infer<typeof ListResultResponseSchema>['tweets'] = [];
+  const seen = new Set<string>();
   let cursor = '';
   API.searchParams.set('cursor', cursor);
 
   do {
     const response = await fetch(API.toString(), {
       method: 'GET',
+      redirect: 'error',
       headers: {
         'X-API-Key': TWITTER_API_KEY,
       },
@@ -62,6 +62,8 @@ export async function fetchTweetsFromList({
 
     tweets = tweets.concat(result.data.tweets);
     cursor = result.data.next_cursor || '';
+    if (seen.has(cursor)) break;
+    seen.add(cursor);
     API.searchParams.set('cursor', cursor);
 
     // If there are no more tweets to fetch, break out of the loop
